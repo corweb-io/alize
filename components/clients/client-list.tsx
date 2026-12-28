@@ -133,9 +133,10 @@ export default function ClientList({
         title="Supprimer le client"
       >
         <p className="mb-4 text-gray-600 dark:text-gray-400">
-          Voulez-vous vraiment supprimer {clientToDelete?.name} ? Toutes les
-          factures associées seront également supprimées. Cette action est
-          irréversible.
+          Voulez-vous vraiment supprimer {clientToDelete?.name} ? Ses devis et
+          ses factures en brouillon seront également supprimés. Cette action est
+          irréversible. Un client qui a des factures émises ne peut pas être
+          supprimé.
         </p>
         <div className="flex gap-2 justify-end">
           <Button

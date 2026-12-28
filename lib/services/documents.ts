@@ -8,7 +8,7 @@ import {
 } from "@/lib/invoices/payments";
 import type { Invoice, InvoiceItem, InvoicePayment } from "@/lib/types/database";
 import { addDays, isFutureDate, todayInStBarth } from "@/lib/utils/dates";
-import { calculateInvoiceStatus, isOverdue } from "@/lib/utils/invoice-status";
+import { calculateInvoiceStatus, isIssued, isOverdue } from "@/lib/utils/invoice-status";
 import { getClient } from "./clients";
 import { requireEditor, type ServiceContext } from "./context";
 import { ServiceError, fromDbError } from "./errors";
@@ -43,6 +43,10 @@ const DB_RULES: Record<string, [message: string, status: number]> = {
   invoice_already_cancelled: ["Cette facture est déjà annulée par un avoir", 409],
   invoice_has_payments: [
     "Cette facture a des paiements enregistrés : supprimez-les avant de l'annuler",
+    409,
+  ],
+  issued_invoice: [
+    "Une facture émise ne peut pas être supprimée : annulez-la par un avoir (supprimez d'abord ses paiements, s'il y en a)",
     409,
   ],
 };
@@ -119,9 +123,9 @@ export async function listDocuments(
     if (status === "overdue") {
       query = query
         .eq("document_type", "invoice")
-        .not("status", "in", "(paid,cancelled)")
+        .not("status", "in", "(draft,paid,cancelled)")
         .lt("due_date", today);
-    } else if (status === "draft" || status === "sent") {
+    } else if (status === "sent") {
       query = query.eq("document_type", "invoice").eq("status", status).gte("due_date", today);
     } else {
       query = query.eq("status", status);
@@ -325,6 +329,7 @@ export async function deleteDocument(
   if (doc.status === "cancelled") {
     throw new ServiceError("Une facture annulée par un avoir ne peut pas être supprimée", 409);
   }
+  if (isIssued(doc)) throw new ServiceError(...DB_RULES.issued_invoice);
 
   // Lines and payments are deleted by cascade.
   const { data, error } = await ctx.supabase
@@ -332,7 +337,7 @@ export async function deleteDocument(
     .delete()
     .eq("id", id)
     .select("id");
-  if (error) throw fromDbError(error, "Suppression impossible");
+  if (error) throw fromDocumentError(error, "Suppression impossible");
   if (!data.length) throw new ServiceError("Document introuvable", 404);
   return { reference: doc.reference };
 }

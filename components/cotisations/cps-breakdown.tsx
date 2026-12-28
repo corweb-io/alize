@@ -17,7 +17,7 @@ export default function CpsBreakdown({
   const rows = [
     {
       key: "ca",
-      label: "CA BIC prestations de services",
+      label: breakdown.turnoverLabel,
       rate: null as string | null,
       amount: turnover,
     },

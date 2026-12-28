@@ -8,6 +8,7 @@ import Panel from "@/components/ui/panel";
 import { Table, TableRow, TableCell } from "@/components/ui/table";
 import InvoiceActions from "@/components/invoices/invoice-actions";
 import { formatDate, formatCurrency } from "@/lib/utils/format";
+import { isIssued } from "@/lib/utils/invoice-status";
 import { getInvoiceStatusLabel } from "@/lib/utils/labels";
 
 export default async function InvoicesPage({
@@ -154,7 +155,7 @@ export default async function InvoicesPage({
                       <InvoiceActions
                         invoiceId={invoice.id}
                         invoiceReference={invoice.reference}
-                        canDelete={!isCreditNote && invoice.status !== "cancelled"}
+                        canDelete={!isIssued(invoice)}
                       />
                     </TableCell>
                   </TableRow>

@@ -21,6 +21,7 @@ export interface CpsDeclarationBreakdown {
   chambre: number;
   chambreRate: number;
   chambreLabel: string;
+  turnoverLabel: string;
   total: number;
 }
 

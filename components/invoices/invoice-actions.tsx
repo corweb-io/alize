@@ -10,14 +10,14 @@ import DeleteButton from "@/components/invoices/delete-button";
 interface InvoiceActionsProps {
   invoiceId: string;
   invoiceReference: string;
-  /** Issued credit notes and cancelled invoices can't be deleted */
-  canDelete?: boolean;
+  /** Only drafts can be deleted: issued invoices are cancelled by a credit note */
+  canDelete: boolean;
 }
 
 export default function InvoiceActions({
   invoiceId,
   invoiceReference,
-  canDelete = true,
+  canDelete,
 }: InvoiceActionsProps) {
   const businessId = useBusinessId();
   const router = useRouter();

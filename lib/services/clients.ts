@@ -95,33 +95,52 @@ export async function updateClientRecord(
   return data;
 }
 
-/** Number of invoices, quotes and credit notes that deleting a client removes. */
-export async function countClientDocuments(
-  { supabase }: ServiceContext,
-  clientId: string
+const hasIssuedInvoices = () =>
+  new ServiceError(
+    "Ce client a des factures émises, qui doivent être conservées : il ne peut pas être supprimé",
+    409
+  );
+
+/**
+ * Number of quotes and drafts that deleting a client removes. Refuses when the
+ * client has issued invoices or credit notes, which must be kept.
+ */
+export async function countDeletableDocuments(
+  ctx: ServiceContext,
+  client: Pick<Client, "id" | "business_id">
 ): Promise<number> {
-  const { count, error } = await supabase
-    .from("invoices")
-    .select("id", { count: "exact", head: true })
-    .eq("client_id", clientId);
+  await requireEditor(ctx, client.business_id);
+  const documents = () =>
+    ctx.supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", client.id);
+  const [all, issued] = await Promise.all([
+    documents(),
+    documents().neq("document_type", "quote").neq("status", "draft"),
+  ]);
+  const error = all.error ?? issued.error;
   if (error) throw fromDbError(error);
-  return count ?? 0;
+  if (issued.count) throw hasIssuedInvoices();
+  return all.count ?? 0;
 }
 
-/** Deletes a client and, by cascade, every document made out to them. */
+/** Deletes a client and, by cascade, their quotes and draft invoices. */
 export async function deleteClientRecord(
   ctx: ServiceContext,
   clientId: string,
   businessId?: string
 ) {
   const client = await getClient(ctx, clientId, businessId);
-  await requireEditor(ctx, client.business_id);
+  await countDeletableDocuments(ctx, client);
 
   const { data, error } = await ctx.supabase
     .from("clients")
     .delete()
     .eq("id", clientId)
     .select("id");
+  // The DB refuses too, e.g. when an invoice was issued in the meantime.
+  if (error?.message.includes("issued_invoice")) throw hasIssuedInvoices();
   if (error) throw fromDbError(error);
   if (!data.length) throw new ServiceError(NOT_FOUND, 404);
   return client;

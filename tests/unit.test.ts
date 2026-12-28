@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { describeRedirect } from "@/lib/assistants";
 import { safeNext } from "@/lib/safe-next";
+import { computeCpsDeclaration } from "@/lib/finance/cotisations-st-barth";
+import type { ActivityType } from "@/lib/finance/types";
 import { isFutureDate, todayInStBarth } from "@/lib/utils/dates";
 import { isOverdue } from "@/lib/utils/invoice-status";
 
@@ -70,5 +72,20 @@ describe("dates", () => {
     const now = new Date("2026-10-01T12:00:00Z");
     expect(isFutureDate("2026-10-01", now)).toBe(false);
     expect(isFutureDate("2026-10-02", now)).toBe(true);
+  });
+});
+
+describe("CPS breakdown", () => {
+  it.each<[ActivityType, string]>([
+    ["vente_bic", "CA BIC vente de marchandises"],
+    ["prestations_bic", "CA BIC prestations de services"],
+    ["prestations_bnc", "CA BNC prestations de services"],
+    ["location_meublee", "CA location meublée de tourisme"],
+  ])("names the turnover of %s", (activity_type, label) => {
+    const breakdown = computeCpsDeclaration(1000, {
+      activity_type,
+      activity_start_date: "2025-01-01",
+    });
+    expect(breakdown.turnoverLabel).toBe(label);
   });
 });

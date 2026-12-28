@@ -48,6 +48,14 @@ export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
   location_meublee: "Location meublée de tourisme classée",
 };
 
+/** Turnover line of the CPS breakdown. */
+const TURNOVER_LABELS: Record<ActivityType, string> = {
+  vente_bic: "CA BIC vente de marchandises",
+  prestations_bic: "CA BIC prestations de services",
+  prestations_bnc: "CA BNC prestations de services",
+  location_meublee: "CA location meublée de tourisme",
+};
+
 export const PERIOD_LABELS: Record<ActivityPeriod, string> = {
   1: "Période 1 — jusqu'à la fin du 7ème trimestre civil suivant celui du début d'activité",
   2: "Période 2 — du 8ème trimestre civil suivant le début d'activité à la fin de la 3ème année civile",
@@ -177,6 +185,7 @@ export function computeCpsDeclaration(
     chambre: chambreAmount,
     chambreRate: chambre.rate,
     chambreLabel: chambre.label,
+    turnoverLabel: settings.activity_type ? TURNOVER_LABELS[settings.activity_type] : "CA",
     total: social + cfp + chambreAmount,
   };
 }

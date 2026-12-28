@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { businessPath } from "@/lib/business-path";
 import {
-  countClientDocuments,
+  countDeletableDocuments,
   createClientRecord,
   deleteClientRecord,
   getClient,
@@ -96,7 +96,7 @@ export function registerClientTools({ ctx, origin, define }: ToolContext) {
     name: "delete_client",
     title: "Supprimer un client",
     description:
-      "Supprime définitivement un client ET toutes ses factures, devis, avoirs et paiements. S'il a des documents, l'outil refuse et en donne le nombre : ne recommencez avec delete_documents qu'après l'accord explicite de l'utilisateur sur cette perte.",
+      "Supprime définitivement un client ET tous ses devis et factures en brouillon. Impossible s'il a des factures émises ou des avoirs, qui doivent être conservés. S'il a d'autres documents, l'outil refuse et en donne le nombre : ne recommencez avec delete_documents qu'après l'accord explicite de l'utilisateur sur cette perte.",
     effect: "change",
     input: z.object({
       business_id: businessId,
@@ -108,7 +108,7 @@ export function registerClientTools({ ctx, origin, define }: ToolContext) {
     }),
     run: async ({ business_id, client_id, delete_documents }) => {
       const client = await getClient(ctx, client_id, business_id);
-      const count = await countClientDocuments(ctx, client_id);
+      const count = await countDeletableDocuments(ctx, client);
       if (count > 0 && !delete_documents) {
         throw new ServiceError(
           `${client.name} a ${count} document(s), qui seraient supprimés avec sa fiche. Demandez l'accord explicite de l'utilisateur avant de recommencer avec delete_documents: true`,

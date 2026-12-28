@@ -149,6 +149,43 @@ describe("invoices", () => {
     expect(await call(tool, { offset: total + 5 })).toEqual({ total, [key]: [] });
   });
 
+  it("stay drafts past their due date until they are sent", async () => {
+    const draft = await newInvoice({ invoice_date: "2026-01-01", due_date: "2026-01-31" });
+    expect(draft.status).toBe("draft");
+    const ids = async (status: string) =>
+      (await call("list_invoices", { status })).invoices.map((i: Json) => i.id);
+    expect(await ids("draft")).toContain(draft.id);
+    expect(await ids("overdue")).not.toContain(draft.id);
+  });
+
+  it("can't be deleted once issued, even with their client", async () => {
+    const client = await call("create_client", { name: "Client facturé" });
+    const { id: invoice_id } = await newInvoice({ client_id: client.id });
+    await call("mark_invoice_sent", { invoice_id });
+    const refusesBoth = async () => {
+      await expect(call("delete_invoice", { invoice_id })).rejects.toThrow(/avoir/);
+      for (const delete_documents of [false, true]) {
+        await expect(
+          call("delete_client", { client_id: client.id, delete_documents })
+        ).rejects.toThrow("factures émises");
+      }
+      // The database refuses too, whoever asks.
+      for (const [table, id] of [["invoices", invoice_id], ["clients", client.id]]) {
+        const { error } = await admin.from(table).delete().eq("id", id);
+        expect(error?.message, table).toBe("issued_invoice");
+      }
+    };
+    await refusesBoth();
+    await call("mark_invoice_paid", { invoice_id, paid_on: "2026-06-01" });
+    await refusesBoth();
+    await call("mark_invoice_unpaid", { invoice_id });
+    const { credit_note } = await call("cancel_invoice", { invoice_id });
+    await refusesBoth();
+    const { error } = await admin.from("invoices").delete().eq("id", credit_note.id);
+    expect(error?.message).toBe("issued_invoice");
+    expect((await call("get_invoice", { invoice_id })).status).toBe("cancelled");
+  });
+
   it("can be deleted as drafts", async () => {
     const invoice = await newInvoice();
     expect(await call("delete_invoice", { invoice_id: invoice.id })).toEqual({

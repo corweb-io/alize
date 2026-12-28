@@ -13,7 +13,7 @@ import CreditNoteButton from "@/components/invoices/credit-note-button";
 import PageHeader from "@/components/layout/page-header";
 import Panel from "@/components/ui/panel";
 import { formatDate, formatCurrency } from "@/lib/utils/format";
-import { isOverdue } from "@/lib/utils/invoice-status";
+import { isIssued, isOverdue } from "@/lib/utils/invoice-status";
 import { getInvoiceStatusLabel } from "@/lib/utils/labels";
 import { invoiceTotalTTC, summarizePayments } from "@/lib/invoices/payments";
 import type { InvoicePayment } from "@/lib/types/database";
@@ -130,7 +130,7 @@ export default async function InvoiceDetailPage({
                 invoiceReference={invoice.reference}
               />
             )}
-            {canEdit && (
+            {!isIssued(invoice) && (
               <DeleteButton invoiceId={id} invoiceReference={invoice.reference} />
             )}
           </div>

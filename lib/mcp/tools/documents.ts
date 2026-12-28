@@ -265,7 +265,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "delete_invoice",
     title: "Supprimer une facture",
     description:
-      "Supprime définitivement une facture, ses lignes et ses paiements. À réserver aux brouillons jamais envoyés : pour une facture déjà émise, utilisez cancel_invoice. Une facture annulée ou un avoir ne peut pas être supprimé.",
+      "Supprime définitivement une facture en brouillon. Une facture émise (envoyée, payée ou annulée) et un avoir ne peuvent pas être supprimés : pour annuler une facture émise, utilisez cancel_invoice.",
     effect: "change",
     input: z.object({ business_id: businessId, invoice_id: invoiceId }),
     run: async ({ business_id, invoice_id }) => ({
