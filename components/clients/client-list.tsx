@@ -4,7 +4,7 @@ import { useState } from "react";
 import { businessPath } from "@/lib/business-path";
 import { useBusinessId } from "@/lib/use-business-id";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Input from "@/components/ui/input";
 import Button from "@/components/ui/button";
@@ -30,7 +30,6 @@ export default function ClientList({
 }: ClientListProps) {
   const businessId = useBusinessId();
   const router = useRouter();
-  const supabase = createClient();
   const [clients, setClients] = useState(initialClients);
   const [search, setSearch] = useState("");
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -47,35 +46,20 @@ export default function ClientList({
     if (!clientToDelete) return;
 
     setLoading(true);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    const { error } = await supabase
-      .from("clients")
-      .delete()
-      .eq("id", clientToDelete.id)
-      .eq("business_id", businessId);
-
-    if (error) {
-      console.error("Error deleting client:", error);
-      toast.error("Suppression impossible", {
-        description: error.message,
-      });
-    } else {
+    try {
+      await apiRequest(`/api/clients/${clientToDelete.id}`, "DELETE");
       toast.success("Client supprimé");
       setClients(clients.filter((c) => c.id !== clientToDelete.id));
       setDeleteModalOpen(false);
       setClientToDelete(null);
       router.refresh();
+    } catch (error: unknown) {
+      toast.error("Suppression impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

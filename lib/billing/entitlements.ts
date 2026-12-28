@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import type { ServiceContext } from '@/lib/services/context'
 
 export type Plan = 'free' | 'pro'
 
@@ -13,24 +13,14 @@ export interface PlanInfo {
   stripe_customer_id: string | null
 }
 
-export async function getCurrentPlan(): Promise<PlanInfo> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    return {
-      plan: 'free',
-      status: 'none',
-      current_period_end: null,
-      cancel_at_period_end: false,
-      stripe_customer_id: null,
-    }
-  }
+export async function getCurrentPlan({
+  supabase,
+  userId,
+}: ServiceContext): Promise<PlanInfo> {
   const { data } = await supabase
     .from('subscriptions')
     .select('plan, status, current_period_end, cancel_at_period_end, stripe_customer_id')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .maybeSingle()
 
   if (!data) {
@@ -57,23 +47,20 @@ export interface Usage {
   invoicesThisMonth: number
 }
 
-export async function getUsage(): Promise<Usage> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { clients: 0, invoicesThisMonth: 0 }
-
+export async function getUsage({
+  supabase,
+  userId,
+}: ServiceContext): Promise<Usage> {
   const startOfMonth = new Date()
   startOfMonth.setUTCDate(1)
   startOfMonth.setUTCHours(0, 0, 0, 0)
 
   const [clientsRes, invoicesRes] = await Promise.all([
-    supabase.from('clients').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+    supabase.from('clients').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabase
       .from('invoices')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .eq('document_type', 'invoice')
       .gte('created_at', startOfMonth.toISOString()),
   ])

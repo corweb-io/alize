@@ -13,6 +13,7 @@ Invoicing and fiscal tracking for entrepreneurs in Saint-Barthélemy, built with
 - 🧾 **Credit notes (avoirs)**: cancel an issued, unpaid invoice with a numbered credit note instead of deleting it
 - 🏦 **Cotisations** (micro-entreprise): CPS Saint-Barth contributions per declaration period, revenue ceiling, declaration reminders
 - 📅 **Territorial obligations**: CFAE and TED tracking for every structure
+- ✨ **AI assistants**: an MCP connector lets users run Alizé from Claude, ChatGPT and other assistants ([docs](docs/mcp-connector.md))
 - 💳 **Subscriptions**: Stripe Checkout and Customer Portal (per user; quotas currently disabled)
 
 ## Tech Stack
@@ -110,17 +111,26 @@ app/
     b/[businessId]/          # Business-scoped pages: dashboard, invoices, quotes,
                              #   clients, cotisations, settings
     account/billing/         # User-level subscription
-  api/                       # Route handlers (invoices, quotes, clients, PDF, Stripe)
+    account/assistants/      # Connector address, instructions, connected assistants
+  (auth)/oauth/consent/      # Lets a user approve an assistant
+  api/                       # Route handlers: thin wrappers around lib/services
+  mcp/                       # MCP endpoint used by assistants
 components/                  # UI, layout (sidebar, business switcher), feature components
 lib/
   business.ts                # Server helpers: current user's businesses, getBusiness()
   business-path.ts           # businessPath(id, "/invoices") URL helper
+  services/                  # Business rules, input schemas and permission checks, shared
+                             #   by the API routes and the MCP tools
+  mcp/                       # MCP server: token check, tools
   finance/                   # Legal forms, CPS rates, ceilings, declarations, obligations
   supabase/                  # Supabase clients
   types/                     # Database types
 proxy.ts                     # Auth guard, legacy URL redirects, active-business cookie
 supabase/migrations/         # Database migrations
+tests/                       # Run against the local Supabase stack
 ```
+
+Every change to business data goes through `lib/services`, whether it comes from a form or from an assistant. Put new rules there, not in a route, a component or a tool.
 
 ## Database Schema
 
@@ -194,6 +204,15 @@ npx supabase migration up
 npx supabase db push
 ```
 
+### Tests
+
+```bash
+pnpm test       # Services, MCP tools, permissions (needs `npx supabase start`)
+pnpm test:e2e   # Builds and starts the app on port 3000, then connects an assistant
+```
+
+Both create throwaway users and delete them, and refuse to run against anything but a local Supabase stack. They need the Auth version described in [docs/mcp-connector.md](docs/mcp-connector.md#local-development).
+
 ### Deploying
 
 Pushing to `main` deploys to production on Vercel. Nothing applies Supabase migrations automatically, so when a change includes a migration:
@@ -215,6 +234,8 @@ npx supabase db reset
 See `.env.local.example` for all required and optional variables (Supabase, app URL, Stripe).
 
 ## Documentation
+
+- [MCP connector](docs/mcp-connector.md): how assistants connect, what they can do, going live
 
 Latest dependency documentation is available in `docs/dependencies/`:
 

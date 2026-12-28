@@ -4,7 +4,7 @@ import { useBusinessId } from "@/lib/use-business-id";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
@@ -15,7 +15,6 @@ import type { CotisationReserve } from "@/lib/types/database";
 
 interface DeclarationTrackerProps {
   declaration: DeclarationSummary;
-  initialReserve?: CotisationReserve | null;
   currency?: string;
 }
 
@@ -44,12 +43,10 @@ const STATUS_STYLES = {
 
 export default function DeclarationTracker({
   declaration,
-  initialReserve,
   currency = "EUR",
 }: DeclarationTrackerProps) {
   const businessId = useBusinessId();
   const router = useRouter();
-  const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [declaredAt, setDeclaredAt] = useState(declaration.declaredAt);
   const [declaredTurnover, setDeclaredTurnover] = useState(
@@ -61,79 +58,46 @@ export default function DeclarationTracker({
 
   const status = declaredAt ? "declared" : declaration.status;
   const styles = STATUS_STYLES[status];
+  const declarationPath = `/api/businesses/${businessId}/cotisations/${declaration.periodKey}/declaration`;
 
   const handleMarkDeclared = async () => {
     setLoading(true);
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      toast.error("Vous devez être connecté");
-      setLoading(false);
-      return;
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    const payload = {
-      business_id: businessId,
-      period_key: declaration.periodKey,
-      amount_set_aside: initialReserve?.amount_set_aside ?? 0,
-      amount_paid: initialReserve?.amount_paid ?? 0,
-      notes: initialReserve?.notes ?? null,
-      declared_at: today,
-      declared_turnover: Number.isFinite(declaredTurnoverNum)
-        ? declaredTurnoverNum
-        : null,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = initialReserve
-      ? await supabase
-          .from("cotisation_reserves")
-          .update(payload)
-          .eq("id", initialReserve.id)
-      : await supabase.from("cotisation_reserves").insert(payload);
-
-    if (error) {
-      toast.error("Enregistrement impossible", { description: error.message });
-    } else {
-      setDeclaredAt(today);
+    try {
+      const { reserve } = await apiRequest<{ reserve: CotisationReserve }>(
+        declarationPath,
+        "POST",
+        {
+          declared_turnover: Number.isFinite(declaredTurnoverNum)
+            ? declaredTurnoverNum
+            : null,
+        }
+      );
+      setDeclaredAt(reserve.declared_at ?? null);
       toast.success("Déclaration enregistrée");
       router.refresh();
+    } catch (error: unknown) {
+      toast.error("Enregistrement impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const handleUndoDeclared = async () => {
     setLoading(true);
-
-    if (!initialReserve?.id) {
-      setDeclaredAt(null);
-      setLoading(false);
-      return;
-    }
-
-    const { error } = await supabase
-      .from("cotisation_reserves")
-      .update({
-        declared_at: null,
-        declared_turnover: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", initialReserve.id);
-
-    if (error) {
-      toast.error("Enregistrement impossible", { description: error.message });
-    } else {
+    try {
+      await apiRequest(declarationPath, "DELETE");
       setDeclaredAt(null);
       toast.success("Déclaration réinitialisée");
       router.refresh();
+    } catch (error: unknown) {
+      toast.error("Enregistrement impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

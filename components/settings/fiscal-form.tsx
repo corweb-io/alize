@@ -42,18 +42,7 @@ export default function FiscalForm({ business }: FiscalFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await save({
-      fiscal_settings: {
-        ...fiscalSettings,
-        is_majority_manager:
-          fiscalSettings.legal_form === "sarl"
-            ? fiscalSettings.is_majority_manager
-            : undefined,
-        versement_liberatoire: legalForm.isMicro
-          ? fiscalSettings.versement_liberatoire
-          : false,
-      },
-    });
+    await save({ fiscal: fiscalSettings });
   };
 
   return (

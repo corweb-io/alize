@@ -5,6 +5,7 @@ import { businessPath } from "@/lib/business-path";
 import { useBusinessId } from "@/lib/use-business-id";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
@@ -168,17 +169,6 @@ export default function InvoiceForm({
     setLoading(true);
     setError("");
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setError("Vous devez être connecté");
-      toast.error("Vous devez être connecté");
-      setLoading(false);
-      return;
-    }
-
     if (!formData.client_id) {
       setError("Veuillez sélectionner un client");
       toast.error("Veuillez sélectionner un client");
@@ -204,170 +194,37 @@ export default function InvoiceForm({
     }
 
     try {
+      const { reference, service_period, ...fields } = formData;
+      const document = {
+        ...fields,
+        ...(!isQuote && { service_period }),
+        items,
+      };
+
       if (invoice?.id) {
-        // Check if reference has changed and if it's unique
-        if (formData.reference && formData.reference !== invoice.reference) {
-          const { data: existingInvoice } = await supabase
-            .from("invoices")
-            .select("id")
-            .eq("business_id", businessId)
-            .eq("reference", formData.reference)
-            .neq("id", invoice.id)
-            .maybeSingle();
-
-          if (existingInvoice) {
-            setError("Une facture avec cette référence existe déjà");
-            toast.error("Une facture avec cette référence existe déjà");
-            setLoading(false);
-            return;
-          }
-        }
-
-        // Increment version when updating
-        const currentVersion = parseFloat(invoice.version || "1.0");
-        const newVersion = (currentVersion + 0.1).toFixed(1);
-
-        // Update existing invoice
-        const { error: updateError } = await supabase
-          .from("invoices")
-          .update({
-            reference: formData.reference || invoice.reference,
-            client_id: formData.client_id,
-            client_reference: formData.client_reference?.trim() || null,
-            invoice_date: formData.invoice_date,
-            due_date: formData.due_date,
-            payment_method: formData.payment_method,
-            currency: formData.currency,
-            vat_applicable: formData.vat_applicable,
-            vat_article: formData.vat_article || null,
-            ...(!isQuote && {
-              service_period: formData.service_period?.trim() || null,
-            }),
-            notes: formData.notes || null,
-            version: newVersion,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", invoice.id)
-          .eq("business_id", businessId);
-
-        if (updateError) throw updateError;
-
-        // Delete existing items and insert new ones
-        await supabase
-          .from("invoice_items")
-          .delete()
-          .eq("invoice_id", invoice.id);
-      } else {
-        // Create via API route (enforces quota server-side, atomic insert).
-        const selectedClient = clientsList.find(
-          (c) => c.id === formData.client_id
-        );
-        if (!selectedClient) {
-          throw new Error("Client introuvable");
-        }
-        const clientReference =
-          formData.client_reference?.trim() || selectedClient.reference;
-
-        const apiPath =
-          documentType === "quote" ? "/api/quotes" : "/api/invoices";
-        const res = await fetch(apiPath, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            business_id: businessId,
-            client_id: formData.client_id,
-            client_reference: clientReference,
-            invoice_date: formData.invoice_date,
-            due_date: formData.due_date,
-            payment_method: formData.payment_method,
-            currency: formData.currency,
-            vat_applicable: formData.vat_applicable,
-            vat_article: formData.vat_article || null,
-            ...(!isQuote && {
-              service_period: formData.service_period?.trim() || null,
-            }),
-            notes: formData.notes || null,
-            items: items.map((item, index) => ({
-              description: item.description,
-              additional_info: item.additional_info || null,
-              unit_price_ht: item.unit_price_ht,
-              quantity: item.quantity,
-              unit: item.unit ?? "unit",
-              total_ht: item.total_ht,
-              order_index: index,
-            })),
-          }),
+        await apiRequest(`/api/invoices/${invoice.id}`, "PATCH", {
+          ...document,
+          reference,
         });
-
-        if (res.status === 403) {
-          const data = await res.json().catch(() => ({}));
-          if (data?.error === "quota_exceeded") {
-            toast.error("Limite de la formule gratuite atteinte", {
-              description:
-                "Vous avez utilisé vos 3 factures ce mois-ci. Passez à Pro pour un accès illimité.",
-              action: {
-                label: "Passer à Pro",
-                onClick: () => router.push("/account/billing"),
-              },
-            });
-            setLoading(false);
-            return;
-          }
-        }
-
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data?.error ?? "Création impossible");
-        }
-
-        const { invoice: newInvoice, quote: newQuote } = await res.json();
-        const created = newInvoice ?? newQuote;
-        toast.success(
-          documentType === "quote" ? "Devis créé" : "Facture créée"
-        );
+        toast.success(isQuote ? "Devis mis à jour" : "Facture mise à jour");
+      } else {
+        const { id } = await apiRequest<{
+          invoice?: { id: string };
+          quote?: { id: string };
+        }>(isQuote ? "/api/quotes" : "/api/invoices", "POST", {
+          ...document,
+          business_id: businessId,
+        }).then((created) => (created.invoice ?? created.quote)!);
+        toast.success(isQuote ? "Devis créé" : "Facture créée");
         router.push(
-          businessPath(
-            businessId,
-            documentType === "quote"
-              ? `/quotes/${created.id}`
-              : `/invoices/${created.id}`
-          )
+          businessPath(businessId, isQuote ? `/quotes/${id}` : `/invoices/${id}`)
         );
-        router.refresh();
-        return;
       }
-
-      // Update items for existing invoice
-      if (invoice?.id) {
-        const itemsToInsert = items.map((item, index) => ({
-          invoice_id: invoice.id,
-          description: item.description,
-          additional_info: item.additional_info || null,
-          unit_price_ht: item.unit_price_ht,
-          quantity: item.quantity,
-          unit: item.unit ?? "unit",
-          total_ht: item.total_ht,
-          order_index: index,
-        }));
-
-        const { error: itemsError } = await supabase
-          .from("invoice_items")
-          .insert(itemsToInsert);
-
-        if (itemsError) throw itemsError;
-
-        toast.success(
-          documentType === "quote" ? "Devis mis à jour" : "Facture mise à jour"
-        );
-        router.refresh();
-      }
+      router.refresh();
     } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Une erreur est survenue";
-      setError(errorMessage);
-      toast.error("Enregistrement impossible", {
-        description: errorMessage,
-      });
+      const message = errorMessage(err);
+      setError(message);
+      toast.error("Enregistrement impossible", { description: message });
     } finally {
       setLoading(false);
     }

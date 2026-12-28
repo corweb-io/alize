@@ -22,7 +22,7 @@ export default function BankingForm({ business }: BankingFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await save({ banking_info: bankingInfo });
+    await save({ banking: bankingInfo });
   };
 
   return (

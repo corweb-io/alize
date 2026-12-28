@@ -5,7 +5,7 @@ import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
-import { SUPPORTED_CURRENCIES } from "@/lib/utils/format";
+import { SUPPORTED_CURRENCIES, type CurrencyCode } from "@/lib/utils/format";
 import type { Business } from "@/lib/types/database";
 import { useBusinessUpdate } from "@/components/settings/use-business-update";
 
@@ -20,18 +20,12 @@ export default function CompanyForm({ business }: CompanyFormProps) {
     address: business.address || "",
     phone: business.phone || "",
     email: business.email || "",
-    default_currency: business.default_currency || "EUR",
+    default_currency: (business.default_currency || "EUR") as CurrencyCode,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await save({
-      company_name: formData.company_name || null,
-      address: formData.address || null,
-      phone: formData.phone || null,
-      email: formData.email || null,
-      default_currency: formData.default_currency || "EUR",
-    });
+    await save({ company: formData });
   };
 
   return (
@@ -81,7 +75,7 @@ export default function CompanyForm({ business }: CompanyFormProps) {
             label="Devise par défaut"
             value={formData.default_currency}
             onChange={(e) =>
-              setFormData({ ...formData, default_currency: e.target.value })
+              setFormData({ ...formData, default_currency: e.target.value as CurrencyCode })
             }
             options={SUPPORTED_CURRENCIES.map((c) => ({
               value: c.code,

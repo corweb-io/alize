@@ -65,10 +65,11 @@ export default async function BillingPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const ctx = { supabase, userId: user.id };
   const [{ status }, plan, usage] = await Promise.all([
     searchParams,
-    getCurrentPlan(),
-    getUsage(),
+    getCurrentPlan(ctx),
+    getUsage(ctx),
   ]);
 
   const isPro = plan.plan === "pro";

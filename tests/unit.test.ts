@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { describeRedirect } from "@/lib/assistants";
+import { safeNext } from "@/lib/safe-next";
+import { isFutureDate, todayInStBarth } from "@/lib/utils/dates";
+
+describe("safeNext", () => {
+  it("keeps a path of the app, with its query", () => {
+    expect(safeNext("/oauth/consent?authorization_id=a%2Fb")).toBe(
+      "/oauth/consent?authorization_id=a%2Fb"
+    );
+  });
+
+  it.each([
+    null,
+    "",
+    "dashboard",
+    "https://evil.test",
+    "//evil.test",
+    "/\\evil.test",
+    "/\t/evil.test",
+    "/x/..//evil.test",
+    "javascript:alert(1)",
+    "/login?next=/b",
+  ])("falls back for %j", (next) => {
+    expect(safeNext(next)).toBe("/b");
+  });
+});
+
+describe("describeRedirect", () => {
+  it("recognizes assistants by address only", () => {
+    expect(describeRedirect("https://claude.ai/api/mcp/auth_callback").assistant).toBe("Claude");
+    expect(describeRedirect("https://chatgpt.com/connector/oauth/abc").assistant).toBe("ChatGPT");
+  });
+
+  it.each([
+    "https://claude.ai.evil.test/cb",
+    "https://claude.ai@evil.test/cb",
+    "https://claude.ai:8443/cb",
+    "http://claude.ai/cb",
+    "http://localhost:4000/cb",
+    "claude.ai://cb",
+    "",
+    undefined,
+  ])("doesn't recognize %j", (uri) => {
+    expect(describeRedirect(uri).assistant).toBeNull();
+  });
+
+  it("shows the real host", () => {
+    expect(describeRedirect("https://claude.ai@evil.test/cb").label).toBe("evil.test");
+    expect(describeRedirect("http://localhost:4000/cb").local).toBe(true);
+  });
+});
+
+describe("dates", () => {
+  it("uses the island's day, which lags UTC in the evening", () => {
+    expect(todayInStBarth(new Date("2026-10-01T02:00:00Z"))).toBe("2026-09-30");
+    expect(todayInStBarth(new Date("2026-10-01T05:00:00Z"))).toBe("2026-10-01");
+  });
+
+  it("refuses only days after today", () => {
+    const now = new Date("2026-10-01T12:00:00Z");
+    expect(isFutureDate("2026-10-01", now)).toBe(false);
+    expect(isFutureDate("2026-10-02", now)).toBe(true);
+  });
+});

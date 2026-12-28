@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { invoiceTotalTTC, summarizePayments } from "@/lib/invoices/payments";
 import { isOverdue } from "@/lib/utils/invoice-status";
 import {
@@ -13,10 +13,11 @@ import { fetchPaidInvoicesWithTotals, getEncaissementDate } from "./turnover";
  * Structure-independent: used on every business's dashboard.
  */
 export async function getRevenueSummary(
+  supabase: SupabaseClient,
   businessId: string,
   now: Date = new Date()
 ) {
-  const payments = await fetchPaidInvoicesWithTotals(businessId);
+  const payments = await fetchPaidInvoicesWithTotals(supabase, businessId);
   const year = getYearToDateRange(now);
   const quarter = getQuarterlyPeriod(now);
 
@@ -37,9 +38,10 @@ export async function getRevenueSummary(
 }
 
 /** Issued invoices still to be collected (TTC, in EUR), and how much is overdue. */
-export async function getReceivablesSummary(businessId: string) {
-  const supabase = await createClient();
-
+export async function getReceivablesSummary(
+  supabase: SupabaseClient,
+  businessId: string
+) {
   const { data: invoices } = await supabase
     .from("invoices")
     .select(

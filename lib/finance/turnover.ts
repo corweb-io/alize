@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   convertAmountsToBaseCurrency,
   FISCAL_BASE_CURRENCY,
@@ -56,10 +56,9 @@ type PaymentRow = {
 };
 
 export async function fetchPaidInvoicesWithTotals(
+  supabase: SupabaseClient,
   businessId: string
 ): Promise<PaidInvoiceWithTotal[]> {
-  const supabase = await createClient();
-
   const { data } = await supabase
     .from("invoice_payments")
     .select(
@@ -171,13 +170,13 @@ function invoicesForPeriod(
 }
 
 export async function getCotisationSummary(
+  supabase: SupabaseClient,
   businessId: string,
   settings: FiscalSettings,
   options?: { periodKey?: string }
 ) {
-  const supabase = await createClient();
   const [invoices, { data: reserves }] = await Promise.all([
-    fetchPaidInvoicesWithTotals(businessId),
+    fetchPaidInvoicesWithTotals(supabase, businessId),
     supabase
       .from("cotisation_reserves")
       .select("period_key, declared_turnover")

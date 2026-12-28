@@ -41,9 +41,6 @@ export default async function OnboardingPage({
   const businesses = await getUserBusinesses();
 
   return (
-    <FiscalWizard
-      email={user.email}
-      isAdditionalBusiness={businesses.length > 0}
-    />
+    <FiscalWizard isAdditionalBusiness={businesses.length > 0} />
   );
 }

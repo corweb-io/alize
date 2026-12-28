@@ -4,6 +4,7 @@ import { useState } from "react";
 import AuthShell from "@/components/auth/auth-shell";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
@@ -171,7 +172,14 @@ export default function LoginPage() {
       }
 
       toast.success("Bienvenue !");
-      window.location.replace("/b");
+      const next = safeNext(
+        new URLSearchParams(window.location.search).get("next")
+      );
+      window.location.replace(next);
+      // A file download (e.g. an invoice PDF) leaves this page open.
+      if (next.startsWith("/api/")) {
+        setTimeout(() => window.location.replace("/b"), 3000);
+      }
     } catch (err) {
       console.error("Unexpected error during OTP verification:", err);
       const errorMessage =
