@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
@@ -50,8 +50,6 @@ interface FiscalWizardProps {
   businessId?: string;
   initialCompanyName?: string;
   initialSettings?: FiscalSettings;
-  /** Contact email prefilled on a newly created business. */
-  email?: string;
   isAdditionalBusiness?: boolean;
 }
 
@@ -59,11 +57,9 @@ export default function FiscalWizard({
   businessId,
   initialCompanyName = "",
   initialSettings,
-  email,
   isAdditionalBusiness = false,
 }: FiscalWizardProps) {
   const router = useRouter();
-  const supabase = createClient();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [companyName, setCompanyName] = useState(initialCompanyName);
@@ -102,52 +98,30 @@ export default function FiscalWizard({
   const handleFinish = async () => {
     setLoading(true);
 
-    const fiscalSettings: FiscalSettings = {
-      ...settings,
-      activity_type: legalForm?.hasActivityType
-        ? settings.activity_type
-        : undefined,
-      is_majority_manager:
-        settings.legal_form === "sarl"
-          ? settings.is_majority_manager
-          : undefined,
-      versement_liberatoire: legalForm?.isMicro
-        ? settings.versement_liberatoire
-        : false,
-    };
+    try {
+      let targetBusinessId = businessId;
+      if (businessId) {
+        await apiRequest(`/api/businesses/${businessId}`, "PATCH", {
+          company: { company_name: companyName },
+          fiscal: settings,
+        });
+      } else {
+        const created = await apiRequest<{ id: string }>("/api/businesses", "POST", {
+          company_name: companyName,
+          fiscal: settings,
+        });
+        targetBusinessId = created.id;
+      }
 
-    let targetBusinessId = businessId;
-    let error: { message: string } | null = null;
-
-    if (businessId) {
-      ({ error } = await supabase
-        .from("businesses")
-        .update({
-          company_name: companyName.trim(),
-          fiscal_settings: fiscalSettings,
-        })
-        .eq("id", businessId));
-    } else {
-      const result = await supabase.rpc("create_business", {
-        p_company_name: companyName,
-        p_fiscal_settings: fiscalSettings,
-        p_email: email ?? null,
-      });
-      error = result.error;
-      targetBusinessId = result.data ?? undefined;
-    }
-
-    if (error || !targetBusinessId) {
+      toast.success("Configuration enregistrée");
+      router.push(businessPath(targetBusinessId!));
+      router.refresh();
+    } catch (error: unknown) {
       toast.error("Enregistrement impossible", {
-        description: error?.message,
+        description: errorMessage(error),
       });
       setLoading(false);
-      return;
     }
-
-    toast.success("Configuration enregistrée");
-    router.push(businessPath(targetBusinessId));
-    router.refresh();
   };
 
   return (

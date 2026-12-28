@@ -3,7 +3,7 @@
 import { useBusinessId } from "@/lib/use-business-id";
 
 import { useState, useId } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Input from "@/components/ui/input";
 import Button from "@/components/ui/button";
@@ -47,7 +47,6 @@ function ObligationRow({
 }) {
   const businessId = useBusinessId();
   const notesId = useId();
-  const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [amountDue, setAmountDue] = useState(String(obligation.amountDue));
   const [amountPaid, setAmountPaid] = useState(String(obligation.amountPaid));
@@ -74,41 +73,25 @@ function ObligationRow({
   const handleSave = async () => {
     setLoading(true);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      toast.error("Vous devez être connecté");
-      setLoading(false);
-      return;
-    }
-
-    const payload = {
-      business_id: businessId,
-      year: obligation.year,
-      obligation_type: obligation.type,
-      amount_due: amountDueNum,
-      amount_paid: amountPaidNum,
-      paid_at: paidAt || null,
-      notes: notes || null,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = obligation.recordId
-      ? await supabase
-          .from("annual_obligations")
-          .update(payload)
-          .eq("id", obligation.recordId)
-      : await supabase.from("annual_obligations").insert(payload);
-
-    if (error) {
-      toast.error("Enregistrement impossible", { description: error.message });
-    } else {
+    try {
+      await apiRequest(
+        `/api/businesses/${businessId}/obligations/${obligation.type}`,
+        "PATCH",
+        {
+          amount_due: amountDueNum,
+          amount_paid: amountPaidNum,
+          paid_at: paidAt,
+          notes,
+        }
+      );
       toast.success(`${obligation.label} enregistrée`);
+    } catch (error: unknown) {
+      toast.error("Enregistrement impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const handleMarkPaid = () => {

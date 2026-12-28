@@ -4,7 +4,7 @@ import { useBusinessId } from "@/lib/use-business-id";
 
 import { useRouter } from "next/navigation";
 import { useState, useId } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Input from "@/components/ui/input";
 import Button from "@/components/ui/button";
@@ -28,7 +28,6 @@ export default function ReserveTracker({
   const businessId = useBusinessId();
   const notesId = useId();
   const router = useRouter();
-  const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [setAside, setSetAside] = useState(
     String(initialReserve?.amount_set_aside ?? "")
@@ -45,40 +44,21 @@ export default function ReserveTracker({
   const handleSave = async () => {
     setLoading(true);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      toast.error("Vous devez être connecté");
-      setLoading(false);
-      return;
-    }
-
-    const payload = {
-      business_id: businessId,
-      period_key: periodKey,
-      amount_set_aside: setAsideNum,
-      amount_paid: paidNum,
-      notes: notes || null,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = initialReserve
-      ? await supabase
-          .from("cotisation_reserves")
-          .update(payload)
-          .eq("id", initialReserve.id)
-      : await supabase.from("cotisation_reserves").insert(payload);
-
-    if (error) {
-      toast.error("Enregistrement impossible", { description: error.message });
-    } else {
+    try {
+      await apiRequest(
+        `/api/businesses/${businessId}/cotisations/${periodKey}`,
+        "PATCH",
+        { amount_set_aside: setAsideNum, amount_paid: paidNum, notes }
+      );
       toast.success("Provisions enregistrées");
       router.refresh();
+    } catch (error: unknown) {
+      toast.error("Enregistrement impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const formatAmount = (value: number) =>

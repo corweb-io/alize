@@ -4,11 +4,10 @@ import { useBusinessId } from "@/lib/use-business-id";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils/format";
 import type { CotisationReserve } from "@/lib/types/database";
-import type { PostgrestError } from "@supabase/supabase-js";
 
 interface PeriodPaidCellProps {
   periodKey: string;
@@ -25,7 +24,6 @@ export default function PeriodPaidCell({
 }: PeriodPaidCellProps) {
   const businessId = useBusinessId();
   const router = useRouter();
-  const supabase = createClient();
   const [paid, setPaid] = useState(
     Number(initialReserve?.amount_paid) > 0
       ? String(initialReserve?.amount_paid)
@@ -44,54 +42,22 @@ export default function PeriodPaidCell({
 
     setLoading(true);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      toast.error("Vous devez être connecté");
-      setLoading(false);
-      return;
-    }
-
-    const payload = {
-      amount_paid: nextPaid,
-      updated_at: new Date().toISOString(),
-    };
-
-    let error: PostgrestError | null = null;
-
-    if (initialReserve) {
-      ({ error } = await supabase
-        .from("cotisation_reserves")
-        .update(payload)
-        .eq("id", initialReserve.id));
-    } else {
-      ({ error } = await supabase.from("cotisation_reserves").insert({
-        business_id: businessId,
-        period_key: periodKey,
-        amount_set_aside: 0,
-        ...payload,
-      }));
-
-      if (error?.code === "23505") {
-        ({ error } = await supabase
-          .from("cotisation_reserves")
-          .update(payload)
-          .eq("business_id", businessId)
-          .eq("period_key", periodKey));
-      }
-    }
-
-    if (error) {
-      toast.error("Enregistrement impossible", { description: error.message });
-    } else {
+    try {
+      await apiRequest(
+        `/api/businesses/${businessId}/cotisations/${periodKey}`,
+        "PATCH",
+        { amount_paid: nextPaid }
+      );
       setSavedPaid(nextPaid);
       toast.success("Montant versé enregistré");
       router.refresh();
+    } catch (error: unknown) {
+      toast.error("Enregistrement impossible", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

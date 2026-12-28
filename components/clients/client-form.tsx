@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { businessPath } from "@/lib/business-path";
 import { useBusinessId } from "@/lib/use-business-id";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest, errorMessage } from "@/lib/api-client";
 import { toast } from "sonner";
 import Input from "@/components/ui/input";
 import Button from "@/components/ui/button";
@@ -27,7 +27,6 @@ export default function ClientForm({
 }: ClientFormProps) {
   const businessId = useBusinessId();
   const router = useRouter();
-  const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -47,87 +46,35 @@ export default function ClientForm({
     setLoading(true);
     setError("");
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setError("Vous devez être connecté");
-      toast.error("Vous devez être connecté");
+    if (client?.id && !formData.reference.trim()) {
+      setError("La référence ne peut pas être vide");
+      toast.error("La référence ne peut pas être vide");
       setLoading(false);
       return;
     }
 
-    if (client?.id) {
-      if (!formData.reference.trim()) {
-        setError("La référence ne peut pas être vide");
-        toast.error("La référence ne peut pas être vide");
-        setLoading(false);
-        return;
-      }
-
-      const { error: updateError } = await supabase
-        .from("clients")
-        .update({
-          reference: formData.reference,
-          name: formData.name,
-          address: formData.address,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", client.id)
-        .eq("business_id", businessId);
-
-      if (updateError) {
-        setError(updateError.message);
-        toast.error("Mise à jour impossible", {
-          description: updateError.message,
-        });
-        setLoading(false);
-      } else {
+    try {
+      if (client?.id) {
+        await apiRequest(`/api/clients/${client.id}`, "PATCH", formData);
         toast.success("Client mis à jour");
-        router.refresh();
-      }
-    } else {
-      const res = await fetch("/api/clients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          business_id: businessId,
-          reference: formData.reference || null,
-          name: formData.name,
-          address: formData.address || null,
-        }),
-      });
-
-      if (res.status === 403) {
-        const data = await res.json().catch(() => ({}));
-        if (data?.error === "quota_exceeded") {
-          toast.error("Limite de la formule gratuite atteinte", {
-            description: "Passez à Pro pour ajouter plus de clients.",
-            action: {
-              label: "Passer à Pro",
-              onClick: () => router.push("/account/billing"),
-            },
-          });
-          setLoading(false);
-          return;
-        }
-      }
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const msg = data?.error ?? "Création impossible";
-        setError(msg);
-        toast.error("Création impossible", { description: msg });
-        setLoading(false);
       } else {
+        await apiRequest("/api/clients", "POST", {
+          business_id: businessId,
+          ...formData,
+        });
         toast.success("Client créé");
         router.push(businessPath(businessId, "/clients"));
-        router.refresh();
       }
+      router.refresh();
+    } catch (err: unknown) {
+      const message = errorMessage(err);
+      setError(message);
+      toast.error(client ? "Mise à jour impossible" : "Création impossible", {
+        description: message,
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

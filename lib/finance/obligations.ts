@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AnnualObligation, FiscalSettings } from "@/lib/types/database";
 import {
   getDefaultAmountDue,
@@ -64,11 +64,11 @@ function buildObligationItem(
 }
 
 export async function getObligationSummary(
+  supabase: SupabaseClient,
   businessId: string,
   settings: FiscalSettings,
   year: number = new Date().getFullYear()
 ) {
-  const supabase = await createClient();
   const now = new Date();
 
   const { data: records } = await supabase

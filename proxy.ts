@@ -16,7 +16,30 @@ function matchesPath(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
+/** Sends to the sign-in page, then back to the requested one. */
+function redirectToLogin(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/login";
+  url.search = "";
+  if (request.method === "GET") {
+    url.searchParams.set(
+      "next",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`
+    );
+  }
+  return NextResponse.redirect(url);
+}
+
 export async function proxy(request: NextRequest) {
+  // Assistants send an access token, which the MCP route checks itself; the
+  // metadata telling them where to get one is public.
+  if (
+    request.nextUrl.pathname === "/mcp" ||
+    request.nextUrl.pathname.startsWith("/.well-known/")
+  ) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -71,9 +94,7 @@ export async function proxy(request: NextRequest) {
 
   // Protect routes - require authentication
   if (isProtectedPath && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectToLogin(request);
   }
 
   // Redirect unauthenticated users away from protected routes
@@ -84,9 +105,7 @@ export async function proxy(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/callback") &&
     request.nextUrl.pathname !== "/"
   ) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectToLogin(request);
   }
 
   if (user) {

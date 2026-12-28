@@ -1,30 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
-import { getBusiness } from "@/lib/business";
 import { businessPath } from "@/lib/business-path";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/layout/page-header";
 import Panel from "@/components/ui/panel";
 import StatCard from "@/components/ui/stat-card";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { getInvoiceStatusLabel } from "@/lib/utils/labels";
-import { isMicroFiscalSettingsComplete } from "@/lib/finance/cotisations-st-barth";
-import { getCotisationSummary } from "@/lib/finance/turnover";
-import { getObligationSummary } from "@/lib/finance/obligations";
-import {
-  getReceivablesSummary,
-  getRevenueSummary,
-} from "@/lib/finance/revenue";
-import { getPlafondSummary } from "@/lib/finance/plafonds";
-import {
-  buildDeclarationSummary,
-  shouldShowDeclarationReminder,
-} from "@/lib/finance/declarations";
-import { computePeriodCharges } from "@/lib/finance/charges";
+import { shouldShowDeclarationReminder } from "@/lib/finance/declarations";
+import { getDashboard } from "@/lib/services/dashboard";
+import { ServiceError } from "@/lib/services/errors";
 import { FISCAL_BASE_CURRENCY } from "@/lib/finance/currency";
 import PlafondCard from "@/components/cotisations/plafond-card";
 import TotalChargesCard from "@/components/cotisations/total-charges-card";
-import type { FiscalSettings } from "@/lib/types/database";
 
 const docIcon = (
   <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -63,60 +51,24 @@ export default async function DashboardPage({
 
   if (!user) redirect("/login");
 
-  const { count: clientCount } = await supabase
-    .from("clients")
-    .select("*", { count: "exact", head: true })
-    .eq("business_id", businessId);
-
-  const { data: recentInvoices } = await supabase
-    .from("invoices")
-    .select("id, reference, invoice_date, status, client_id, clients(name)")
-    .eq("business_id", businessId)
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  const business = await getBusiness(businessId);
-  const fiscalSettings = (business.fiscal_settings || {}) as FiscalSettings;
+  const {
+    clientCount,
+    recentInvoices,
+    revenue,
+    receivables,
+    obligations: obligationData,
+    micro,
+  } = await getDashboard({ supabase, userId: user.id }, businessId).catch(
+    (error: unknown) => {
+      if (error instanceof ServiceError && error.status === 404) notFound();
+      throw error;
+    }
+  );
   const fiscalCurrency = FISCAL_BASE_CURRENCY;
-  const hasFiscalConfig = isMicroFiscalSettingsComplete(fiscalSettings);
-
-  const [revenue, receivables, obligationData] = await Promise.all([
-    getRevenueSummary(businessId),
-    getReceivablesSummary(businessId),
-    getObligationSummary(businessId, fiscalSettings),
-  ]);
-
-  let cotisationData = null;
-  let plafondData = null;
-  let declarationData = null;
-  let chargesData = null;
-  if (hasFiscalConfig) {
-    cotisationData = await getCotisationSummary(businessId, fiscalSettings);
-    plafondData = getPlafondSummary(
-      fiscalSettings.activity_type,
-      cotisationData.ytdTurnover
-    );
-    chargesData = computePeriodCharges(
-      fiscalSettings,
-      cotisationData.periodSummary.turnover,
-      cotisationData.periodSummary.label,
-      cotisationData.periodSummary.startDate.getFullYear(),
-      cotisationData.periodSummary.startDate
-    );
-
-    const { data: reserve } = await supabase
-      .from("cotisation_reserves")
-      .select("declared_at")
-      .eq("business_id", businessId)
-      .eq("period_key", cotisationData.periodSummary.periodKey)
-      .maybeSingle();
-
-    declarationData = buildDeclarationSummary(
-      fiscalSettings,
-      cotisationData.periodSummary,
-      reserve?.declared_at
-    );
-  }
+  const cotisationData = micro?.cotisations ?? null;
+  const plafondData = micro?.plafond ?? null;
+  const declarationData = micro?.declaration ?? null;
+  const chargesData = micro?.charges ?? null;
 
   return (
     <div className="space-y-8">

@@ -17,6 +17,8 @@ const navigation = [
   { name: "Paramètres", href: "/settings", icon: "⚙️" },
 ];
 
+const ASSISTANTS_PATH = "/account/assistants";
+
 function isNavItemActive(pathname: string, href: string) {
   if (pathname === href) return true;
   if (href === "/dashboard" || !pathname.startsWith(`${href}/`)) return false;
@@ -51,6 +53,13 @@ export default function Sidebar({
   const sectionPath = pathname.startsWith(`${basePath}/`)
     ? pathname.slice(basePath.length)
     : pathname;
+
+  const navItemClass = (isActive: boolean) =>
+    `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-teal-800 text-white shadow-sm shadow-teal-900/20 dark:bg-teal-700"
+        : "text-stone-600 hover:bg-teal-50/80 hover:text-teal-900 dark:text-stone-400 dark:hover:bg-stone-800/60 dark:hover:text-teal-100"
+    }`;
 
   const switchBusiness = (targetBusinessId: string) => {
     // Ids of the current page (invoice, client…) don't exist in the other
@@ -133,17 +142,24 @@ export default function Sidebar({
                 key={item.name}
                 href={businessPath(businessId, item.href)}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-teal-800 text-white shadow-sm shadow-teal-900/20 dark:bg-teal-700"
-                    : "text-stone-600 hover:bg-teal-50/80 hover:text-teal-900 dark:text-stone-400 dark:hover:bg-stone-800/60 dark:hover:text-teal-100"
-                }`}
+                className={navItemClass(isActive)}
               >
                 <span className="text-base">{item.icon}</span>
                 <span>{item.name}</span>
               </Link>
             );
           })}
+
+          {/* For the whole account, not the selected business. */}
+          <div className="!my-3 border-t border-teal-900/8 dark:border-teal-500/10" />
+          <Link
+            href={ASSISTANTS_PATH}
+            onClick={() => setMobileMenuOpen(false)}
+            className={navItemClass(pathname === ASSISTANTS_PATH)}
+          >
+            <span className="text-base">✨</span>
+            <span>Assistants IA</span>
+          </Link>
         </nav>
       </aside>
 

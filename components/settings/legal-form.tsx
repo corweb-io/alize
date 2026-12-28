@@ -23,7 +23,6 @@ export default function LegalForm({ business }: LegalFormProps) {
     business.legal_info?.share_capital?.toString() ?? ""
   );
   const [legalInfo, setLegalInfo] = useState({
-    company_type: business.legal_info?.company_type || "",
     siret: business.legal_info?.siret || "",
     siren: business.legal_info?.siren || "",
     rcs: business.legal_info?.rcs || "",
@@ -37,12 +36,12 @@ export default function LegalForm({ business }: LegalFormProps) {
     e.preventDefault();
     const capital = parseFloat(shareCapital.replace(",", "."));
     await save({
-      legal_info: {
+      legal: {
         ...legalInfo,
         share_capital:
           legalForm.requiresShareCapital && Number.isFinite(capital)
             ? capital
-            : undefined,
+            : null,
       },
     });
   };

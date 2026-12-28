@@ -71,6 +71,7 @@ export default async function CotisationsPage({
 
   if (!isMicroEntreprise(fiscalSettings)) {
     const obligationSummary = await getObligationSummary(
+      supabase,
       businessId,
       fiscalSettings
     );
@@ -126,8 +127,8 @@ export default async function CotisationsPage({
   }
 
   const [summary, obligationSummary, { data: reservesData }] = await Promise.all([
-    getCotisationSummary(businessId, fiscalSettings, { periodKey }),
-    getObligationSummary(businessId, fiscalSettings),
+    getCotisationSummary(supabase, businessId, fiscalSettings, { periodKey }),
+    getObligationSummary(supabase, businessId, fiscalSettings),
     supabase.from("cotisation_reserves").select("*").eq("business_id", businessId),
   ]);
   const reserves = (reservesData ?? []) as CotisationReserve[];
@@ -368,7 +369,6 @@ export default async function CotisationsPage({
                 <DeclarationTracker
                   key={summary.selectedPeriodSummary.periodKey}
                   declaration={selectedDeclaration}
-                  initialReserve={selectedReserve}
                   currency={fiscalCurrency}
                 />
               </Card>
