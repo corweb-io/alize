@@ -87,6 +87,11 @@ export default function InvoicePreview({
   const isCreditNote = invoice.document_type === "credit_note";
   const isInvoice = !isQuote && !isCreditNote;
   const documentTitle = isQuote ? "DEVIS" : isCreditNote ? "AVOIR" : "FACTURE";
+  const dateLabel = isQuote
+    ? "Date du devis"
+    : isCreditNote
+      ? "Date de l'avoir"
+      : "Date de facturation";
 
   return (
     <Card>
@@ -124,7 +129,7 @@ export default function InvoicePreview({
             <div className="mt-4 space-y-1 text-sm text-gray-600 dark:text-gray-400">
               <p>Référence: {invoice.reference}</p>
               <p>
-                {isCreditNote ? "Date de l'avoir" : "Date de facturation"}:{" "}
+                {dateLabel}:{" "}
                 {formatDate(invoice.invoice_date)}
               </p>
               {isInvoice && invoice.service_period && (
@@ -279,7 +284,7 @@ export default function InvoicePreview({
             </div>
             <div>
               <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                <p>Date d&apos;échéance: {formatDate(invoice.due_date)}</p>
+                <p>{isQuote ? "Valable jusqu'au" : "Date d'échéance"}: {formatDate(invoice.due_date)}</p>
                 <p>Mode de paiement: {invoice.payment_method}</p>
               </div>
             </div>

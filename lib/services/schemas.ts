@@ -141,14 +141,28 @@ const reference = z
     "Nouvelle référence, unique dans l'entreprise. Ne la changez que sur demande explicite : la numérotation doit rester continue"
   );
 
+// The descriptions of a creation mention defaults, which don't apply here:
+// a field left out keeps its value.
 export const updateQuoteSchema = createQuoteSchema.partial().extend({
   reference,
+  invoice_date: isoDateSchema.optional().describe("Date du devis"),
+  due_date: isoDateSchema.optional().describe("Valable jusqu'au"),
+  client_reference: documentFields.client_reference.describe(
+    "Référence client imprimée sur le document"
+  ),
+  payment_method: documentFields.payment_method.describe("Virement, Chèque, Espèces ou Carte"),
+  currency: documentFields.currency.describe("Devise du document"),
+  vat_applicable: documentFields.vat_applicable.describe(
+    "true pour ajouter 20 % de TVA, false pour l'enlever"
+  ),
   items: itemsSchema
     .optional()
     .describe("Remplace TOUTES les lignes : renvoyez aussi celles qui ne changent pas"),
 });
 
 export const updateInvoiceSchema = updateQuoteSchema.extend({
+  invoice_date: isoDateSchema.optional().describe("Date de facturation"),
+  due_date: isoDateSchema.optional().describe("Date d'échéance"),
   service_period: servicePeriod,
 });
 

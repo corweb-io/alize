@@ -140,6 +140,15 @@ describe("invoices", () => {
     expect(page.total).toBeGreaterThan(1);
   });
 
+  it.each([
+    ["list_invoices", "invoices"],
+    ["list_quotes", "quotes"],
+    ["list_clients", "clients"],
+  ])("%s returns an empty page past the end", async (tool, key) => {
+    const { total } = await call(tool);
+    expect(await call(tool, { offset: total + 5 })).toEqual({ total, [key]: [] });
+  });
+
   it("can be deleted as drafts", async () => {
     const invoice = await newInvoice();
     expect(await call("delete_invoice", { invoice_id: invoice.id })).toEqual({

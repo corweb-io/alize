@@ -1,22 +1,19 @@
+import { todayInStBarth } from './dates'
+
 /**
- * Check if an invoice is overdue based on due_date
+ * Whether an unpaid invoice is past its due date (YYYY-MM-DD). It becomes
+ * overdue the day after, in Saint-Barthélemy.
  */
-export function isOverdue(dueDate: string | Date, status: string): boolean {
+export function isOverdue(dueDate: string, status: string, now?: Date): boolean {
   if (status === 'paid' || status === 'cancelled') return false
-  
-  const due = typeof dueDate === 'string' ? new Date(dueDate) : dueDate
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  due.setHours(0, 0, 0, 0)
-  
-  return due < today
+  return dueDate < todayInStBarth(now)
 }
 
 /**
  * Update invoice status based on payment and due date
  */
 export function calculateInvoiceStatus(
-  dueDate: string | Date,
+  dueDate: string,
   currentStatus: string,
   isPaid: boolean
 ): string {

@@ -12,6 +12,7 @@ import { calculateInvoiceStatus, isOverdue } from "@/lib/utils/invoice-status";
 import { getClient } from "./clients";
 import { requireEditor, type ServiceContext } from "./context";
 import { ServiceError, fromDbError } from "./errors";
+import { fetchPage } from "./paging";
 import type {
   CreateDocumentInput,
   ItemInput,
@@ -108,14 +109,13 @@ export async function listDocuments(
     .eq("business_id", businessId)
     .in("document_type", types)
     .order("created_at", { ascending: false })
-    .order("id")
-    .range(offset, offset + limit - 1);
+    .order("id");
 
   if (clientId) query = query.eq("client_id", clientId);
 
   if (status && types.includes("invoice")) {
-    // Overdue is derived from the due date (see displayStatus).
-    const today = new Date().toISOString().slice(0, 10);
+    // Overdue is derived from the due date (see isOverdue).
+    const today = todayInStBarth();
     if (status === "overdue") {
       query = query
         .eq("document_type", "invoice")
@@ -130,10 +130,10 @@ export async function listDocuments(
     query = query.eq("status", status);
   }
 
-  const { data, count, error } = await query;
+  const { data, count, error } = await fetchPage(query, offset, limit);
   if (error) throw fromDbError(error);
 
-  const documents = data.map((doc) => {
+  const documents = (data ?? []).map((doc) => {
     const totalTTC = invoiceTotalTTC(doc.invoice_items, Boolean(doc.vat_applicable));
     const { paidTotal, remaining } = summarizePayments(doc.invoice_payments, totalTTC);
     const client = doc.clients as unknown as { name: string } | null;

@@ -299,6 +299,11 @@ export default function InvoicePDF({
   const isCreditNote = invoice.document_type === "credit_note";
   const isInvoice = !isQuote && !isCreditNote;
   const documentTitle = isQuote ? "DEVIS" : isCreditNote ? "AVOIR" : "FACTURE";
+  const dateLabel = isQuote
+    ? "Date du devis"
+    : isCreditNote
+      ? "Date de l'avoir"
+      : "Date de facturation";
 
   return (
     <Document>
@@ -341,7 +346,7 @@ export default function InvoicePDF({
               <View style={styles.invoiceInfo}>
                 <Text>Référence: {invoice.reference}</Text>
                 <Text>
-                  {isCreditNote ? "Date de l'avoir" : "Date de facturation"}:{" "}
+                  {dateLabel}:{" "}
                   {formatDate(invoice.invoice_date)}
                 </Text>
                 {isInvoice && invoice.service_period && (
@@ -489,7 +494,7 @@ export default function InvoicePDF({
             </View>
             <View style={styles.bankingColumn}>
               <Text style={styles.paymentInfo}>
-                Date d&apos;échéance: {formatDate(invoice.due_date)}
+                {isQuote ? "Valable jusqu'au" : "Date d'échéance"}: {formatDate(invoice.due_date)}
               </Text>
               <Text style={styles.paymentInfo}>
                 Mode de paiement: {invoice.payment_method}

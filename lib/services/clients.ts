@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { Client } from "@/lib/types/database";
 import { requireEditor, type ServiceContext } from "./context";
 import { ServiceError, fromDbError } from "./errors";
+import { fetchPage } from "./paging";
 import type { createClientSchema, updateClientSchema } from "./schemas";
 
 const NOT_FOUND = "Client introuvable";
@@ -22,17 +23,17 @@ export async function listClients(
     .select("id, reference, name, address, created_at", { count: "exact" })
     .eq("business_id", businessId)
     .order("name")
-    .order("id")
-    .range(offset, offset + limit - 1);
+    .order("id");
 
   if (search?.trim()) {
     const pattern = containsPattern(search.trim());
     query = query.or(`name.ilike.${pattern},reference.ilike.${pattern}`);
   }
 
-  const { data, count, error } = await query;
+  const { data, count, error } = await fetchPage(query, offset, limit);
   if (error) throw fromDbError(error);
-  return { clients: data, total: count ?? data.length };
+  const clients = data ?? [];
+  return { clients, total: count ?? clients.length };
 }
 
 export async function getClient(

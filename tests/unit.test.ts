@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeRedirect } from "@/lib/assistants";
 import { safeNext } from "@/lib/safe-next";
 import { isFutureDate, todayInStBarth } from "@/lib/utils/dates";
+import { isOverdue } from "@/lib/utils/invoice-status";
 
 describe("safeNext", () => {
   it("keeps a path of the app, with its query", () => {
@@ -55,6 +56,14 @@ describe("dates", () => {
   it("uses the island's day, which lags UTC in the evening", () => {
     expect(todayInStBarth(new Date("2026-10-01T02:00:00Z"))).toBe("2026-09-30");
     expect(todayInStBarth(new Date("2026-10-01T05:00:00Z"))).toBe("2026-10-01");
+  });
+
+  it("makes an invoice overdue once its due day is over on the island", () => {
+    const evening = new Date("2026-10-01T02:00:00Z");
+    expect(isOverdue("2026-09-30", "sent", evening)).toBe(false);
+    expect(isOverdue("2026-09-29", "sent", evening)).toBe(true);
+    expect(isOverdue("2026-09-30", "sent", new Date("2026-10-01T05:00:00Z"))).toBe(true);
+    expect(isOverdue("2026-09-29", "paid", evening)).toBe(false);
   });
 
   it("refuses only days after today", () => {
