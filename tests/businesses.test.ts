@@ -134,10 +134,12 @@ describe("obligations", () => {
   });
 });
 
-it("gives the subscription and where to manage it", async () => {
-  expect(await assistant.call("get_subscription")).toMatchObject({
+// The assistants' directories forbid promoting paid plans or linking to checkout.
+it("gives the subscription, without selling one", async () => {
+  const subscription = await assistant.call("get_subscription");
+  expect(JSON.stringify(subscription)).not.toMatch(/https?:|billing/);
+  expect(subscription).toMatchObject({
     plan: "free",
     usage: { clients: 1, invoices_this_month: 1 },
-    manage_url: "http://127.0.0.1:3000/account/billing",
   });
 });

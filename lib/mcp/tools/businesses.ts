@@ -51,7 +51,7 @@ export function registerBusinessTools({ ctx, origin, define }: ToolContext) {
     name: "list_businesses",
     title: "Lister les entreprises",
     description:
-      "Entreprises de l'utilisateur, avec leur identifiant et son rôle dans chacune (owner, admin, member, ou accountant : lecture seule). À appeler en premier.",
+      "Entreprises de l'utilisateur, avec leur identifiant et son rôle dans chacune (owner, admin, member, ou accountant : lecture seule). Les autres outils demandent cet identifiant.",
     effect: "read",
     input: z.object({}),
     run: async () => {
@@ -140,7 +140,7 @@ export function registerBusinessTools({ ctx, origin, define }: ToolContext) {
     name: "create_business",
     title: "Créer une entreprise",
     description:
-      "Crée une entreprise dont l'utilisateur devient propriétaire. Demandez-lui le nom, la forme juridique, la date de début d'activité et le type d'activité : ces réglages déterminent les taux de cotisation.",
+      "Crée une entreprise dont l'utilisateur devient propriétaire. La forme juridique, la date de début d'activité et le type d'activité déterminent les taux de cotisation.",
     effect: "add",
     input: createBusinessSchema.pick({ company_name: true }).extend(createBusinessSchema.shape.fiscal.shape),
     run: async ({ company_name, ...fiscal }) => {
@@ -178,7 +178,7 @@ export function registerBusinessTools({ ctx, origin, define }: ToolContext) {
     name: "update_banking_info",
     title: "Modifier les coordonnées bancaires",
     description:
-      "Modifie la banque, le RIB, l'IBAN ou le BIC imprimés sur les factures : les clients paieront sur ce compte. Uniquement sur demande directe de l'utilisateur, après lui avoir relu les nouvelles valeurs.",
+      "Modifie la banque, le RIB, l'IBAN ou le BIC imprimés sur les factures : les clients paieront sur ce compte.",
   });
   defineSettings("legal", legalSchema, {
     name: "update_legal_info",

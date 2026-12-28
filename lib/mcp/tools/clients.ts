@@ -70,7 +70,7 @@ export function registerClientTools({ ctx, origin, define }: ToolContext) {
     name: "create_client",
     title: "Créer un client",
     description:
-      "Ajoute un client. Vérifiez d'abord avec list_clients qu'il n'existe pas déjà.",
+      "Ajoute un client. Les doublons ne sont pas détectés ; list_clients permet de chercher un client existant.",
     effect: "add",
     input: createClientSchema.extend({ business_id: businessId }),
     run: async ({ business_id, ...input }) =>
@@ -96,7 +96,7 @@ export function registerClientTools({ ctx, origin, define }: ToolContext) {
     name: "delete_client",
     title: "Supprimer un client",
     description:
-      "Supprime définitivement un client ET tous ses devis et factures en brouillon. Impossible s'il a des factures émises ou des avoirs, qui doivent être conservés. S'il a d'autres documents, l'outil refuse et en donne le nombre : ne recommencez avec delete_documents qu'après l'accord explicite de l'utilisateur sur cette perte.",
+      "Supprime définitivement un client ET tous ses devis et factures en brouillon. Impossible s'il a des factures émises ou des avoirs, qui doivent être conservés. S'il a d'autres documents, l'outil refuse et en donne le nombre, sauf si delete_documents vaut true.",
     effect: "change",
     input: z.object({
       business_id: businessId,

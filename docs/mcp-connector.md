@@ -51,3 +51,20 @@ In this order. Each step leaves the live app working.
 To switch the connector off, disable the OAuth server: no new assistant can connect or renew its access.
 
 Optional: move the project to asymmetric JWT signing keys (Authentication → JWT Signing Keys). The connector doesn't need them.
+
+## Listing in the assistants' directories
+
+List it as **Alizé** everywhere: OpenAI refuses names ending in "MCP".
+
+| What they ask for | Where it is |
+| --- | --- |
+| Documentation | `/aide/connecteur` |
+| Support | `/support` |
+| Privacy policy | `/confidentialite` |
+| Terms | `/conditions` |
+
+The publisher's details and the support address come from `lib/publisher.ts`. Update `LEGAL_UPDATED_ON` there when the text of the privacy policy or terms changes.
+
+- **Domain check (OpenAI)**: set `OPENAI_APPS_CHALLENGE` in Vercel to the token from the plugins dashboard and redeploy. It is served at `/.well-known/openai-apps-challenge`.
+- **Reviewer account**: OpenAI refuses accounts that need an emailed code. In the Supabase dashboard, Authentication → Users, add a user with a strong password and "Auto confirm". Sign in with "Utiliser un mot de passe", create a fictitious business and add sample clients, invoices and quotes. Give the password only in OpenAI's review form, and delete the user when it is no longer needed.
+- **Tool texts**: describe what a tool does, never what the assistant should do, and never promote a paid plan or link to checkout. The guidance for the assistant belongs in the server instructions (`lib/mcp/server.ts`). `tests/connection.test.ts` and `tests/businesses.test.ts` check this.

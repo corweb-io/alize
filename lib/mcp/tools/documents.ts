@@ -239,7 +239,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "create_invoice",
     title: "Créer une facture",
     description:
-      "Crée une facture en brouillon, numérotée automatiquement. Les totaux sont calculés par Alizé. Récapitulez le client, les lignes et le total à l'utilisateur avant de créer.",
+      "Crée une facture en brouillon, numérotée automatiquement. Les totaux sont calculés par Alizé.",
     effect: "add",
     input: createInvoiceSchema.extend({ business_id: businessId }),
     run: async ({ business_id, ...input }) => {
@@ -252,7 +252,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "update_invoice",
     title: "Modifier une facture",
     description:
-      "Modifie les champs fournis d'une facture. items remplace toutes les lignes : lisez d'abord la facture avec get_invoice. Une facture annulée ne peut plus être modifiée ; pour une facture déjà envoyée au client, préférez l'annuler par un avoir et en refaire une.",
+      "Modifie les champs fournis d'une facture. items remplace toutes les lignes ; get_invoice donne les lignes actuelles. Une facture annulée ne peut plus être modifiée. Une facture déjà envoyée au client se corrige par un avoir (cancel_invoice) et une nouvelle facture.",
     effect: "change",
     input: updateInvoiceSchema.extend({ business_id: businessId, invoice_id: invoiceId }),
     run: async ({ business_id, invoice_id, ...input }) => {
@@ -265,7 +265,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "delete_invoice",
     title: "Supprimer une facture",
     description:
-      "Supprime définitivement une facture en brouillon. Une facture émise (envoyée, payée ou annulée) et un avoir ne peuvent pas être supprimés : pour annuler une facture émise, utilisez cancel_invoice.",
+      "Supprime définitivement une facture en brouillon. Une facture émise (envoyée, payée ou annulée) et un avoir ne peuvent pas être supprimés ; une facture émise s'annule avec cancel_invoice.",
     effect: "change",
     input: z.object({ business_id: businessId, invoice_id: invoiceId }),
     run: async ({ business_id, invoice_id }) => ({
@@ -306,7 +306,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "create_quote",
     title: "Créer un devis",
     description:
-      "Crée un devis en brouillon, numéroté automatiquement. Récapitulez le client, les lignes et le total à l'utilisateur avant de créer.",
+      "Crée un devis en brouillon, numéroté automatiquement. Les totaux sont calculés par Alizé.",
     effect: "add",
     input: createQuoteSchema.extend({ business_id: businessId }),
     run: async ({ business_id, ...input }) => {
@@ -319,7 +319,7 @@ export function registerDocumentTools({ ctx, origin, define }: ToolContext) {
     name: "update_quote",
     title: "Modifier un devis",
     description:
-      "Modifie les champs fournis d'un devis. items remplace toutes les lignes : lisez d'abord le devis avec get_quote. Un devis converti en facture ne peut plus être modifié.",
+      "Modifie les champs fournis d'un devis. items remplace toutes les lignes ; get_quote donne les lignes actuelles. Un devis converti en facture ne peut plus être modifié.",
     effect: "change",
     input: updateQuoteSchema.extend({ business_id: businessId, quote_id: quoteId }),
     run: async ({ business_id, quote_id, ...input }) => {

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ACTIVE_BUSINESS_COOKIE, isUuid } from "@/lib/business-path";
+import { isPublicPage } from "@/lib/public-pages";
 
 // Pre-multi-tenant URLs, now scoped under /b/[businessId].
 const LEGACY_BUSINESS_PATHS = [
@@ -103,6 +104,7 @@ export async function proxy(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth") &&
     !request.nextUrl.pathname.startsWith("/callback") &&
+    !isPublicPage(request.nextUrl.pathname) &&
     request.nextUrl.pathname !== "/"
   ) {
     return redirectToLogin(request);

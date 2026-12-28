@@ -209,7 +209,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
 
       <WaveDivider />
 
-      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 items-center px-5 py-5 sm:px-8 lg:gap-12 lg:px-8 lg:py-6 xl:gap-20">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 items-center px-5 py-5 max-lg:items-center-safe max-lg:overflow-y-auto sm:px-8 lg:gap-12 lg:px-8 lg:py-6 xl:gap-20">
         <section className="hidden min-w-0 flex-1 lg:block">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-teal-800/10 bg-white/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-900/80 backdrop-blur-sm dark:border-teal-500/20 dark:bg-teal-950/40 dark:text-teal-200/90">
             <span className="h-1.5 w-1.5 rounded-full bg-[#d4846a]" />

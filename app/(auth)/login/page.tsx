@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import AuthShell from "@/components/auth/auth-shell";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
+import { linkClass } from "@/components/public/prose";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
@@ -62,6 +64,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<AuthStep>("email");
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<MessageKind>(null);
@@ -117,7 +121,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
+  /** Signs in with the emailed code, or with the password of accounts that have one. */
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
 
@@ -125,16 +130,18 @@ export default function LoginPage() {
     clearMessage();
 
     try {
-      const { error } = await supabase.auth.verifyOtp({
-        email,
-        token: otp,
-        type: "email",
-      });
+      const { error } = usePassword
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.verifyOtp({ email, token: otp, type: "email" });
 
       if (error) {
-        setMessage(error.message);
+        const description =
+          error.code === "invalid_credentials"
+            ? "Adresse email ou mot de passe incorrect."
+            : error.message;
+        setMessage(description);
         setMessageKind("error");
-        toast.error("Code invalide", { description: error.message });
+        toast.error(usePassword ? "Connexion impossible" : "Code invalide", { description });
         setLoading(false);
         return;
       }
@@ -181,7 +188,7 @@ export default function LoginPage() {
         setTimeout(() => window.location.replace("/b"), 3000);
       }
     } catch (err) {
-      console.error("Unexpected error during OTP verification:", err);
+      console.error("Unexpected error during sign-in:", err);
       const errorMessage =
         err instanceof Error ? err.message : "Une erreur est survenue";
       setMessage(errorMessage);
@@ -208,7 +215,9 @@ export default function LoginPage() {
               {step === "email" ? "Bonjour" : "Vérifiez votre email"}
             </h2>
             <p className="text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-              {step === "email" ? (
+              {usePassword ? (
+                "Connectez-vous avec le mot de passe de votre compte."
+              ) : step === "email" ? (
                 "Connectez-vous ou créez votre espace entrepreneur en quelques secondes, sans mot de passe."
               ) : (
                 <>
@@ -222,7 +231,10 @@ export default function LoginPage() {
           </div>
 
           {step === "email" ? (
-            <form className="space-y-4" onSubmit={handleSendOtp}>
+            <form
+              className="space-y-4"
+              onSubmit={usePassword ? handleSignIn : handleSendOtp}
+            >
               <Input
                 id="email"
                 name="email"
@@ -236,6 +248,20 @@ export default function LoginPage() {
                 className="py-2.5"
               />
 
+              {usePassword && (
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  label="Mot de passe"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="py-2.5"
+                />
+              )}
+
               {message && (
                 <StatusMessage message={message} kind={messageKind} />
               )}
@@ -245,15 +271,43 @@ export default function LoginPage() {
                 disabled={loading}
                 className="mt-1 w-full py-2.5"
               >
-                {loading ? "Envoi en cours…" : "Recevoir mon code"}
+                {usePassword
+                  ? loading
+                    ? "Connexion…"
+                    : "Se connecter"
+                  : loading
+                    ? "Envoi en cours…"
+                    : "Recevoir mon code"}
               </Button>
 
               <p className="text-center text-xs leading-relaxed text-stone-400 dark:text-stone-500">
-                Première visite ? Votre compte sera créé automatiquement.
+                {!usePassword && "Première visite ? Votre compte sera créé automatiquement. "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUsePassword(!usePassword);
+                    setPassword("");
+                    clearMessage();
+                  }}
+                  className={linkClass}
+                >
+                  {usePassword ? "Recevoir un code par email" : "Utiliser un mot de passe"}
+                </button>
+              </p>
+              <p className="text-center text-xs leading-relaxed text-stone-400 dark:text-stone-500">
+                En continuant, vous acceptez les{" "}
+                <Link href="/conditions" className={linkClass}>
+                  conditions
+                </Link>{" "}
+                et la{" "}
+                <Link href="/confidentialite" className={linkClass}>
+                  politique de confidentialité
+                </Link>
+                .
               </p>
             </form>
           ) : (
-            <form className="space-y-4" onSubmit={handleVerifyOtp}>
+            <form className="space-y-4" onSubmit={handleSignIn}>
               <div>
                 <label
                   htmlFor="otp"

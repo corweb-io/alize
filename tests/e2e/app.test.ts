@@ -80,6 +80,7 @@ beforeAll(async () => {
   }
   server = spawn("node_modules/.bin/next", ["start", "-H", "127.0.0.1", "-p", "3000"], {
     stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, OPENAI_APPS_CHALLENGE: "test-challenge" },
   });
   await vi.waitFor(() => fetch(APP), { timeout: 30_000, interval: 250 });
 
@@ -172,6 +173,30 @@ describe("connecting an assistant", () => {
     for (const path of ["/oauth/consent", "/oauth/consent?authorization_id=unknown"]) {
       expect(await (await owner.fetch(path)).text()).toContain("Demande expirée");
     }
+  });
+});
+
+describe("what the directories check", () => {
+  it.each(["/aide/connecteur", "/support", "/confidentialite", "/conditions"])(
+    "%s is readable without an account",
+    async (path) => {
+      const response = await fetch(APP + path, { redirect: "manual" });
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain("mathis.lefranc@corweb.io");
+    }
+  );
+
+  it("still asks to sign in elsewhere", async () => {
+    for (const path of ["/account/assistants", "/support/autre"]) {
+      const response = await fetch(APP + path, { redirect: "manual" });
+      expect(new URL(response.headers.get("location")!, APP).pathname).toBe("/login");
+    }
+  });
+
+  it("proves the domain to OpenAI with the exact token", async () => {
+    const response = await fetch(`${APP}/.well-known/openai-apps-challenge`, { redirect: "manual" });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("test-challenge");
   });
 });
 

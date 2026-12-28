@@ -99,6 +99,10 @@ describe("tools", () => {
         destructiveHint: expect.any(Boolean),
         openWorldHint: false,
       });
+      // They say what a tool does; Claude's directory refuses orders to the model.
+      expect(JSON.stringify([tool.description, tool.inputSchema]), tool.name).not.toMatch(
+        /\p{L}{2,}ez\b(?<!\b(?:assez|chez))/iu
+      );
       const reads = /^(list|get)_/.test(tool.name);
       expect(tool.annotations!.readOnlyHint, tool.name).toBe(reads);
       if (/^(delete|update|cancel|undo)_|_unpaid$/.test(tool.name)) {

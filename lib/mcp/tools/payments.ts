@@ -51,7 +51,7 @@ export function registerPaymentTools({ ctx, origin, define }: ToolContext) {
     name: "mark_invoice_paid",
     title: "Marquer une facture comme payée",
     description:
-      "Enregistre le reste à payer comme un paiement unique. Demandez la date d'encaissement réelle : elle détermine le trimestre CPS. Pour un paiement partiel, utilisez add_payment.",
+      "Enregistre le reste à payer comme un paiement unique. paid_on est la date d'encaissement réelle, qui détermine le trimestre CPS. Un paiement partiel s'enregistre avec add_payment.",
     effect: "add",
     input: z.object({ ...target, paid_on: paymentSchema.shape.paid_on }),
     run: async ({ business_id, invoice_id, paid_on }) => {

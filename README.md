@@ -4,7 +4,7 @@ Invoicing and fiscal tracking for entrepreneurs in Saint-Barthélemy, built with
 
 ## Features
 
-- 🔐 **Authentication**: email one-time code via Supabase
+- 🔐 **Authentication**: email one-time code via Supabase, or a password for accounts that have one
 - 🏢 **Multiple businesses**: switch between businesses from the sidebar; data is isolated per business by Row Level Security
 - ⚖️ **Legal structures**: micro-entreprise, EI au réel, EURL, SARL, SASU, SAS and SCI, with the matching legal mentions on documents
 - 📄 **Invoices and quotes**: line items, multi-currency, quote → invoice conversion, French-format PDFs

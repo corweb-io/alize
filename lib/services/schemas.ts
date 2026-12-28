@@ -138,7 +138,7 @@ const reference = z
   .min(1, "La référence est obligatoire")
   .optional()
   .describe(
-    "Nouvelle référence, unique dans l'entreprise. Ne la changez que sur demande explicite : la numérotation doit rester continue"
+    "Nouvelle référence, unique dans l'entreprise. Sans ce champ, la référence ne change pas ; la numérotation doit rester continue"
   );
 
 // The descriptions of a creation mention defaults, which don't apply here:
@@ -157,7 +157,7 @@ export const updateQuoteSchema = createQuoteSchema.partial().extend({
   ),
   items: itemsSchema
     .optional()
-    .describe("Remplace TOUTES les lignes : renvoyez aussi celles qui ne changent pas"),
+    .describe("Remplace TOUTES les lignes : celles qui ne sont pas fournies sont supprimées"),
 });
 
 export const updateInvoiceSchema = updateQuoteSchema.extend({

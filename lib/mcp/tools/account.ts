@@ -2,12 +2,12 @@ import { z } from "zod";
 import { getCurrentPlan, getUsage } from "@/lib/billing/entitlements";
 import type { ToolContext } from "../tool";
 
-export function registerAccountTools({ ctx, origin, define }: ToolContext) {
+export function registerAccountTools({ ctx, define }: ToolContext) {
   define({
     name: "get_subscription",
     title: "Voir l'abonnement",
     description:
-      "Formule Alizé de l'utilisateur (gratuite ou Pro), renouvellement, utilisation du mois, et lien vers la page où passer à Pro ou gérer le paiement. Le paiement se fait uniquement dans le navigateur : donnez le lien à l'utilisateur.",
+      "Formule Alizé actuelle de l'utilisateur, son état, sa date de fin de période et l'utilisation du mois.",
     effect: "read",
     input: z.object({}),
     run: async () => {
@@ -21,7 +21,6 @@ export function registerAccountTools({ ctx, origin, define }: ToolContext) {
           clients: usage.clients,
           invoices_this_month: usage.invoicesThisMonth,
         },
-        manage_url: `${origin}/account/billing`,
       };
     },
   });
